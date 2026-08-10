@@ -16,16 +16,34 @@ class ClientArchivedListScreen extends StatefulWidget {
 }
 
 class _ClientArchivedListScreenState extends State<ClientArchivedListScreen> {
+  final ScrollController _scrollController = ScrollController();
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<ClientArchivedListViewModel>().fetchArchivedClients();
     });
+
+    // Aligned with ClientsScreen/CasesListScreen's pagination pattern --
+    // was previously a NotificationListener<ScrollNotification> wrapping
+    // the list, which works but is a second, different way of doing the
+    // same thing elsewhere in the app.
+    _scrollController.addListener(() {
+      final vm = context.read<ClientArchivedListViewModel>();
+      if (_scrollController.position.pixels >=
+              _scrollController.position.maxScrollExtent * 0.85 &&
+          vm.canLoadMore) {
+        vm.fetchArchivedClients(loadMore: true);
+      }
+    });
   }
 
-  bool _nearEnd(ScrollNotification n) =>
-      n.metrics.pixels >= n.metrics.maxScrollExtent * 0.85;
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -57,6 +75,16 @@ class _ClientArchivedListScreenState extends State<ClientArchivedListScreen> {
         builder: (context, vm, __) {
           if (vm.isFirstLoading) return const _Skeleton();
 
+          // Real failure, nothing to show -- separate from "genuinely
+          // nothing archived," which is RCEmptyState below.
+          if (vm.hasError && vm.archiveClientList.isEmpty) {
+            return RCErrorState(
+              message: vm.errorMessage!,
+              onRetry: () => vm.fetchArchivedClients(),
+              title: "Couldn't load archived clients",
+            );
+          }
+
           if (vm.archiveClientList.isEmpty) {
             return const RCEmptyState(
               icon: Icons.archive_outlined,
@@ -66,41 +94,58 @@ class _ClientArchivedListScreenState extends State<ClientArchivedListScreen> {
             );
           }
 
-          return NotificationListener<ScrollNotification>(
-            onNotification: (n) {
-              if (_nearEnd(n) && !vm.isMoreLoading && vm.hasMore) {
-                vm.fetchArchivedClients(loadMore: true);
-              }
-              return false;
+          return RefreshIndicator(
+            color: RC.navy,
+            backgroundColor: RC.surface,
+            strokeWidth: 2,
+            onRefresh: () async {
+              await vm.fetchArchivedClients(loadMore: false, isRefresh: true);
+              if (!context.mounted) return;
+              // Existing archived items stay on screen regardless of
+              // outcome -- a failed refresh just reports itself, it
+              // doesn't wipe a perfectly good cached list.
+              SnakeBars.flutterToast(
+                vm.hasError
+                    ? (vm.errorMessage ?? 'Refresh failed. Please try again.')
+                    : 'Clients refreshed',
+                context,
+              );
             },
-            child: RefreshIndicator(
-              color: RC.navy,
-              backgroundColor: RC.surface,
-              strokeWidth: 2,
-              onRefresh: () async {
-                await vm.fetchArchivedClients(loadMore: false, isRefresh: true);
-                if (context.mounted) {
-                  SnakeBars.flutterToast('Clients refreshed', context);
+            child: ListView.builder(
+              controller: _scrollController,
+              padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+              physics: const AlwaysScrollableScrollPhysics(),
+              itemCount: vm.archiveClientList.length +
+                  ((vm.isMoreLoading || (vm.hasError && vm.hasMore)) ? 1 : 0),
+              itemBuilder: (_, index) {
+                if (index < vm.archiveClientList.length) {
+                  return ArchivedClientInfoCard(
+                      client: vm.archiveClientList[index]);
                 }
+                return Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16.h),
+                  child: Center(
+                    child: vm.isMoreLoading
+                        ? CircularProgressIndicator(
+                            color: RC.navy, strokeWidth: 2)
+                        : vm.hasError
+                            ? TextButton.icon(
+                                onPressed: () =>
+                                    vm.fetchArchivedClients(loadMore: true),
+                                icon: Icon(Icons.refresh_rounded,
+                                    size: 16.sp, color: RC.navy),
+                                label: Text(
+                                  "Couldn't load more · Tap to retry",
+                                  style: TextStyle(
+                                      color: RC.navy,
+                                      fontSize: 12.sp,
+                                      fontWeight: FontWeight.w600),
+                                ),
+                              )
+                            : const SizedBox.shrink(),
+                  ),
+                );
               },
-              child: ListView.builder(
-                padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
-                physics: const AlwaysScrollableScrollPhysics(),
-                itemCount:
-                    vm.archiveClientList.length + (vm.isMoreLoading ? 1 : 0),
-                itemBuilder: (_, index) {
-                  if (index < vm.archiveClientList.length) {
-                    return ArchivedClientInfoCard(
-                        client: vm.archiveClientList[index]);
-                  }
-                  return Padding(
-                    padding: EdgeInsets.symmetric(vertical: 16.h),
-                    child: Center(
-                        child: CircularProgressIndicator(
-                            color: RC.navy, strokeWidth: 2)),
-                  );
-                },
-              ),
             ),
           );
         },

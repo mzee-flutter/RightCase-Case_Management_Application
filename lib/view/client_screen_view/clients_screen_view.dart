@@ -19,29 +19,45 @@ class ClientsScreen extends StatefulWidget {
 class _ClientsScreenState extends State<ClientsScreen> {
   final ScrollController _scrollController = ScrollController();
 
+  // Captured once in initState rather than calling context.read() again in
+  // dispose(). ClientListViewModel is provided above this screen and
+  // outlives it, but looking up an ancestor provider from inside dispose()
+  // is the pattern provider's own docs warn against -- the element can
+  // already be mid-deactivation by then. Storing the reference sidesteps
+  // that entirely.
+  late final ClientListViewModel _clientListVM;
+
   bool _showSearch = false;
 
   @override
   void initState() {
     super.initState();
-    final clientListVM = context.read<ClientListViewModel>();
+    _clientListVM = context.read<ClientListViewModel>();
     WidgetsBinding.instance
-        .addPostFrameCallback((_) => clientListVM.fetchClientList());
+        .addPostFrameCallback((_) => _clientListVM.fetchClientList());
 
     _scrollController.addListener(() {
-      final vm = context.read<ClientListViewModel>();
       if (_scrollController.position.pixels >=
               _scrollController.position.maxScrollExtent * 0.85 &&
-          vm.canLoadMore &&
-          !vm.isLoading) {
-        vm.fetchClientList(loadMore: true);
+          _clientListVM.canLoadMore &&
+          !_clientListVM.isLoading) {
+        _clientListVM.fetchClientList(loadMore: true);
       }
-      vm.handleScroll(_scrollController.position.userScrollDirection);
+      _clientListVM
+          .handleScroll(_scrollController.position.userScrollDirection);
     });
   }
 
   @override
   void dispose() {
+    // Fixed: was calling _clientListVM.searchController.clear() directly,
+    // which fires _syncSearchQuery -> notifyListeners() synchronously.
+    // During this dispose() call the widget tree is locked for teardown,
+    // so that notifyListeners() reaching the Provider above this screen
+    // threw "setState() or markNeedsBuild() called when widget tree was
+    // locked." clearSearchSilently() clears the same state without ever
+    // calling notifyListeners(), so no rebuild is attempted here at all.
+    _clientListVM.clearSearchSilently();
     _scrollController.dispose();
     super.dispose();
   }
@@ -61,8 +77,6 @@ class _ClientsScreenState extends State<ClientsScreen> {
 
             final displayClient = vm.filterClients;
 
-            // Real failure, nothing to show -- separate from "list is
-            // genuinely empty," which gets its own widget below.
             if (vm.hasError && displayClient.isEmpty) {
               return RCErrorState(
                 message: vm.errorMessage!,
@@ -87,9 +101,6 @@ class _ClientsScreenState extends State<ClientsScreen> {
               onRefresh: () async {
                 await vm.refresh();
                 if (!context.mounted) return;
-                // Existing data stays on screen regardless -- a failed
-                // refresh shouldn't nuke a perfectly good cached list, it
-                // just needs to say so.
                 SnakeBars.flutterToast(
                   vm.hasError
                       ? (vm.errorMessage ?? 'Refresh failed. Please try again.')
@@ -163,15 +174,14 @@ class _ClientsScreenState extends State<ClientsScreen> {
   }
 
   PreferredSizeWidget _buildAppBar(BuildContext context) {
-    final clientListVM = context.read<ClientListViewModel>();
     return AppBar(
       backgroundColor: RC.navy,
       elevation: 0,
       iconTheme: const IconThemeData(color: Colors.white),
       title: _showSearch
           ? TextField(
-              focusNode: clientListVM.searchFocusNode,
-              controller: clientListVM.searchController,
+              focusNode: _clientListVM.searchFocusNode,
+              controller: _clientListVM.searchController,
               autofocus: true,
               style: TextStyle(color: Colors.white, fontSize: 15.sp),
               cursorColor: Colors.white,
@@ -212,10 +222,11 @@ class _ClientsScreenState extends State<ClientsScreen> {
           onPressed: () {
             setState(() {
               _showSearch = !_showSearch;
-              // ClientListViewModel's own controller listener keeps
-              // _searchQuery in sync now, so a plain .clear() is enough --
-              // no separate setSearchQuery('') call needed anymore.
-              if (!_showSearch) clientListVM.searchController.clear();
+              // The controller listener inside ClientListViewModel keeps
+              // _searchQuery in sync automatically, so clearing the
+              // controller here is enough on its own -- no separate
+              // setSearchQuery('') call needed.
+              if (!_showSearch) _clientListVM.searchController.clear();
             });
           },
         ),
