@@ -31,6 +31,7 @@ import 'package:right_case/view_model/cases_view_model/hearing_create_view_model
 import 'package:right_case/view_model/cases_view_model/hearing_create_view_model/hearing_list_view_model.dart';
 import 'package:right_case/view_model/cases_view_model/hearing_create_view_model/hearing_update_view_model.dart';
 import 'package:right_case/view_model/cases_view_model/hearing_create_view_model/legal_task_view_model.dart';
+import 'package:right_case/view_model/cases_view_model/hearing_create_view_model/scan_hearing_view_model.dart';
 import 'package:right_case/view_model/cases_view_model/hearing_create_view_model/today_and_upcoming_hearing_view_model.dart';
 import 'package:right_case/view_model/cases_view_model/single_case_view_model.dart';
 import 'package:right_case/view_model/client_view_model/client_archive_view_model.dart';
@@ -189,6 +190,7 @@ class MyApp extends StatelessWidget {
           ChangeNotifierProvider(create: (_) => AgendaViewModel()),
           ChangeNotifierProvider(create: (_) => CourtPortalViewModel()),
           ChangeNotifierProvider(create: (_) => LegalTaskViewModel()),
+          ChangeNotifierProvider(create: (_) => ScanHearingViewModel()),
         ],
         child: MaterialApp.router(
           routerConfig: AppRouter.router,
@@ -216,6 +218,6 @@ class MyApp extends StatelessWidget {
 ///then confirm that we get the notification or not from that we can analyze that we get fcm token or not(Done)
 ///and also solving the notifications that are disappeared....(Done)
 ///confirming the delete account works perfectly(Done)
-///and also look for the data leak across different accounts and user(Done)
+///and also look for the data leak across different accounts and users(Done)
 ///
 ///-------------------------------------------///
