@@ -127,8 +127,8 @@ web/build/
 *.exe
 
 # Firebase and secrets
-lib/firebase_options.dart
-lib/resources/URLs/
+frontend/lib/firebase_options.dart
+frontend/lib/resources/URLs/
 
 
 # Crash logs
