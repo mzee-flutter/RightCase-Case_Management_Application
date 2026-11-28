@@ -124,15 +124,17 @@ class DrawerView extends StatelessWidget {
     RCConfirmDialog.show(
       context: context,
       icon: Icons.logout_rounded,
-      iconColor: RC.navy,
-      iconSurface: RC.navy.withValues(alpha: 0.08),
+      iconColor: RC.danger,
+      iconSurface: RC.dangerSurface,
       title: 'Log out?',
       message:
           "You'll need to sign in again to access your cases, clients, and hearings.",
       confirmLabel: 'Log out',
-      confirmColor: RC.navy,
-      confirmSurface: RC.navy.withValues(alpha: 0.08),
-      confirmBorder: RC.navy.withValues(alpha: 0.2),
+      confirmColor: RC.danger,
+      confirmSurface: RC.dangerSurface,
+      // confirmSurface: RC.navy.withValues(alpha: 0.08),
+      // confirmBorder: RC.navy.withValues(alpha: 0.2),
+      confirmBorder: RC.dangerBorder,
       onConfirm: () async => logoutVM.logoutUser(),
     );
   }
