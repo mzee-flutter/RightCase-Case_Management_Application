@@ -132,8 +132,6 @@ class DrawerView extends StatelessWidget {
       confirmLabel: 'Log out',
       confirmColor: RC.danger,
       confirmSurface: RC.dangerSurface,
-      // confirmSurface: RC.navy.withValues(alpha: 0.08),
-      // confirmBorder: RC.navy.withValues(alpha: 0.2),
       confirmBorder: RC.dangerBorder,
       onConfirm: () async => logoutVM.logoutUser(),
     );
