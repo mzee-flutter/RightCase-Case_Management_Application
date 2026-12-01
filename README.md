@@ -1,3 +1,24 @@
+
+
+https://github.com/user-attachments/assets/f30cb0f4-c5ff-4ee1-af23-360cc8c67635
+
+## App Preview
+
+| Home Screen | Login Screen |
+| :---: | :---: |
+| <img src="screenshots/01-home.png" width="260" /> | <img src="screenshots/02-login.png" width="260" /> |
+
+| Dashboard | Profile |
+| :---: | :---: |
+| <img src="screenshots/03-dashboard.png" width="260" /> | <img src="screenshots/04-profile.png" width="260" /> |
+
+## Video Walkthrough
+
+https://github.com
+
+
+
+
 # right_case
 
 A new Flutter project.
